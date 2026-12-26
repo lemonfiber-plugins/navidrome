@@ -1,0 +1,15 @@
+{
+  "port": 443,
+  "tls": true,
+  "headers": {
+    "Content-Type": "text/yaml; charset=utf-8"
+  },
+  "answers": [
+    {
+      "method": "GET",
+      "path": "/images/index.yml",
+      "status": 200,
+      "text": "---\n- gHKE5STj2nc.jpg\n"
+    }
+  ]
+}

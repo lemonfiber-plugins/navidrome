@@ -7,9 +7,10 @@ use std::collections::HashMap;
 
 use async_trait::async_trait;
 use lemonfiber_adapter_kit::endpoint::form_encoded;
+use lemonfiber_ports::instant::Instant;
 use lemonfiber_ports::service::{
     Failure, Holds, HowFar, Image, Item, ItemDetail, ItemProgress, Medium, Picture, Playback,
-    Screening, PICTURE_MOST,
+    Played, Reporting, Screening, Streaming, PICTURE_MOST,
 };
 use serde::Deserialize;
 
@@ -19,6 +20,9 @@ const NO_MEMBERS: &str =
     "Navidrome speaks for none of the household's accounts, so nothing is asked for one";
 
 const NO_DEVICES: &str = "Navidrome opens and ends no device's session for lemonfiber";
+
+const NO_REPORTING: &str =
+    "the sessions Navidrome plays and the plays it counts are not reported by this adapter";
 
 const USERS: &str = "/api/user";
 
@@ -107,6 +111,8 @@ impl Album {
                 backdrop: false,
                 plays: self.song_count > 0,
             },
+            reference: None,
+            episode: None,
         }
     }
 
@@ -263,6 +269,10 @@ impl Screening for Navidrome {
         Err(Self::unsupported(NO_DEVICES))
     }
 
+    async fn approve_code(&self, _member: &str, _code: &str) -> Result<bool, Failure> {
+        Err(Self::unsupported(NO_DEVICES))
+    }
+
     async fn picture(
         &self,
         member: Option<&str>,
@@ -290,5 +300,16 @@ impl Screening for Navidrome {
             return Err(Self::unsupported(NO_MEMBERS));
         }
         self.played().await
+    }
+}
+
+#[async_trait]
+impl Reporting for Navidrome {
+    async fn sessions(&self) -> Result<Vec<Streaming>, Failure> {
+        Err(Self::unsupported(NO_REPORTING))
+    }
+
+    async fn played(&self, _since: Instant, _most: u32) -> Result<Option<Vec<Played>>, Failure> {
+        Err(Self::unsupported(NO_REPORTING))
     }
 }

@@ -32,6 +32,8 @@ fn pictured_item() -> Item {
             backdrop: false,
             plays: true,
         },
+        reference: None,
+        episode: None,
     }
 }
 
