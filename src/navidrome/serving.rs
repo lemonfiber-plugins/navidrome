@@ -5,8 +5,8 @@ use lemonfiber_adapter_kit::endpoint::form_encoded;
 use lemonfiber_ports::media::TitleKind;
 use lemonfiber_ports::service::{
     Allowing, AppKeys, Applied, Astray, Channel, Dated, Declared, Declaring, Encrypting, Failure,
-    FiledAt, Fronted, Furnished, Furnishing, Heard, Library, OutsideAccount, OutsideServer,
-    Recounting, SeriesHeld, Tuned, Tuning, Upkeep,
+    FiledAt, Fronted, Furnished, Furnishing, Heard, Library, Listing, OutsideAccount,
+    OutsideServer, Recounting, SeriesHeld, Tuned, Tuning, Upkeep,
 };
 use serde::Deserialize;
 
@@ -142,6 +142,10 @@ impl Recounting for Navidrome {
 #[async_trait]
 impl Tuning for Navidrome {
     async fn channels(&self, _member: &str) -> Result<Vec<Channel>, Failure> {
+        Err(Self::unsupported(NO_LIVE_TV))
+    }
+
+    async fn guide(&self, _member: &str, _hours: u32) -> Result<Vec<Listing>, Failure> {
         Err(Self::unsupported(NO_LIVE_TV))
     }
 

@@ -1,0 +1,10 @@
+{
+  "recorded_from": "ghcr.io/navidrome/navidrome@sha256:9e53a54af883627d7c4ca54a7a11c804e4b89844544eb715656fa93badce0ce4",
+  "note": "No album in a fresh Navidrome matches the term, so it holds no such music.",
+  "request": {"method": "POST", "path": "/lemonfiber/media.serve/v1/has_item", "accept": "application/json"},
+  "response": {
+    "status": 200,
+    "headers": {"content-type": "application/json"},
+    "json": false
+  }
+}
