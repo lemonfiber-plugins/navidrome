@@ -123,9 +123,12 @@ async fn what_navidrome_has_no_equivalent_for_and_whatever_names_a_member_is_ans
             r#"{"member":"m","id":"i","how_far":{"position":1,"ended":false}}"#,
         ),
         ("sign_out", r#"{"device":"d"}"#),
+        ("approve_code", r#"{"member":"m","code":"000000"}"#),
         ("picture", r#"{"member":"m","id":"i","which":"poster"}"#),
         ("holdings", r#"{"member":"m","most":1}"#),
         ("playing", r#"{"member":"m"}"#),
+        ("sessions", "{}"),
+        ("played", r#"{"since":0,"most":1}"#),
         ("series_held", r#"{"most":1}"#),
         ("refresh", r#"{"id":"i"}"#),
         ("filed_as", r#"{"app":"a"}"#),
@@ -155,6 +158,7 @@ async fn what_navidrome_has_no_equivalent_for_and_whatever_names_a_member_is_ans
             r#"{"address":"https://lemonfiber:8443/events","pin":"p","key":"k","every":60}"#,
         ),
         ("channels", r#"{"member":"m"}"#),
+        ("guide", r#"{"member":"m","hours":12}"#),
         ("tune", r#"{"member":"m","channel":"c"}"#),
         ("untune", r#"{"closes_by":"c"}"#),
     ] {
@@ -183,6 +187,21 @@ async fn who_claimed_it_is_unsupported_since_its_own_minted_administrator_did() 
         &fake,
         "POST",
         "/lemonfiber/owner.claim/v1/claimed_by",
+        Some(&a_key()),
+        "{}",
+    )
+    .await;
+    assert_eq!(kind_of(&body), Some(serde_json::json!("unsupported")));
+    assert!(fake.requests().is_empty());
+}
+
+#[tokio::test]
+async fn opting_its_account_out_is_unsupported_since_no_outside_service_holds_it() {
+    let fake = Fake::silent();
+    let (_, body) = answered_by(
+        &fake,
+        "POST",
+        "/lemonfiber/owner.claim/v1/opt_out",
         Some(&a_key()),
         "{}",
     )
