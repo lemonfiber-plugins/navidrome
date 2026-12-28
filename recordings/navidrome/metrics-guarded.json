@@ -3,7 +3,6 @@
   "note": "Its metrics, asked for presenting nothing, on an instance given a password for them. A refusal is the pass: they are answered on the port the household reaches Navidrome at.",
   "request": {"method": "GET", "path": "/metrics"},
   "response": {
-    "status": 401,
-    "headers": {}
+    "status": 401
   }
 }
