@@ -21,6 +21,10 @@ administrator's name and password and writes them into the adapter's
 `upstream.json`, and the adapter's claim makes Navidrome's first run make that
 administrator.
 
+Navidrome's metrics are behind a password lemonfiber mints as well. The adapter asks for
+them with it and passes on how many albums, artists and songs the library holds and when
+it was last scanned, on a port published on this machine alone.
+
 ## What is here
 
 | Path | What it is |

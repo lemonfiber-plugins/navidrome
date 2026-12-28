@@ -7,6 +7,7 @@ use lemonfiber_adapter_kit::credential::Upstream;
 use lemonfiber_adapter_kit::settings::{asked, Asked, Settings};
 use lemonfiber_adapter_kit::web::Web;
 use lemonfiber_contract::adapter::{about_path, UPSTREAM_PASSWORD, UPSTREAM_USERNAME};
+use navidrome_adapter::adapter::METRICS_PASSWORD;
 use navidrome_adapter::navidrome::Navidrome;
 
 #[tokio::main]
@@ -46,7 +47,11 @@ async fn serve(settings: &Settings) -> Result<(), String> {
             &settings.configuration,
             UPSTREAM_PASSWORD,
         )),
-    );
+    )
+    .metered_with(Arc::new(Upstream::in_directory(
+        &settings.configuration,
+        METRICS_PASSWORD,
+    )));
     let listener = tokio::net::TcpListener::bind(&settings.listen)
         .await
         .map_err(|why| format!("{} could not be listened on: {why}", settings.listen))?;

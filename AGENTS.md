@@ -35,6 +35,11 @@ adapter's answers.
   administrator's name and password and writes them into the adapter's
   `upstream.json` as `username` and `password` (`ARCH-R315`, `ARCH-R317`); the
   adapter reads them for every sign-in and never logs them.
+- **Navidrome's metrics never leave the adapter whole.** Navidrome answers them on the
+  port the household reaches, behind a password lemonfiber mints
+  (`metrics_password` in `upstream.json`). The adapter passes on the series in
+  `SERIES` alone, on its own port, and answers no page where Navidrome did not
+  answer: its request series name each member's client.
 - **A claim changes nothing Navidrome already holds** (`ARCH-R328`): only a
   Navidrome whose first run is still to come is set up, and one set up by
   anybody else is answered as theirs.

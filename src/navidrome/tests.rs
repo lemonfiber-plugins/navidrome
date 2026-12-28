@@ -10,6 +10,7 @@ use lemonfiber_ports::service::{
 use super::owning::first_time;
 use super::{an_id, Navidrome};
 
+mod metering;
 mod screening;
 
 const BASE: &str = "http://navidrome:4533";
