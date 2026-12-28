@@ -3,6 +3,12 @@
   "against": "recordings",
   "proofs": [
     {
+      "id": "navidrome.metrics-guarded",
+      "kind": "proof",
+      "outcome": "passed",
+      "detail": ""
+    },
+    {
       "id": "navidrome.guarded",
       "kind": "proof",
       "outcome": "passed",

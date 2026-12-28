@@ -9,9 +9,12 @@ use lemonfiber_ports::http::{Fetched, Http, Method, Request, Response, JSON};
 use lemonfiber_ports::service::Failure;
 use serde::Deserialize;
 
+mod metering;
 mod owning;
 mod screening;
 mod serving;
+
+pub use metering::SERIES;
 
 /// What every failure is blamed on.
 pub const SERVICE: &str = "navidrome";
@@ -55,6 +58,7 @@ pub struct Navidrome {
     endpoint: Endpoint,
     username: Arc<dyn Holding>,
     password: Arc<dyn Holding>,
+    metrics_password: Option<Arc<dyn Holding>>,
     session: Mutex<Option<Session>>,
 }
 
@@ -104,7 +108,17 @@ impl Navidrome {
             http,
             username,
             password,
+            metrics_password: None,
             session: Mutex::new(None),
+        }
+    }
+
+    /// The same, asking Navidrome for its metrics with the password `holding` supplies.
+    #[must_use]
+    pub fn metered_with(self, holding: Arc<dyn Holding>) -> Self {
+        Self {
+            metrics_password: Some(holding),
+            ..self
         }
     }
 

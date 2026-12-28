@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use axum::body::Body;
 use axum::http::{header, Request, StatusCode};
+use lemonfiber_adapter_kit::Kit;
 use lemonfiber_contract::adapter::{about_path, ready_path, About};
 use lemonfiber_fixtures::http::{Answer, Fake};
 use tower::ServiceExt as _;
@@ -22,8 +23,30 @@ fn navidrome(fake: &Arc<Fake>) -> Arc<Navidrome> {
     ))
 }
 
+fn metered(fake: &Arc<Fake>) -> Arc<Navidrome> {
+    Arc::new(
+        Navidrome::new(
+            fake.clone(),
+            ADDRESS,
+            Arc::new(String::new()),
+            Arc::new(String::new()),
+        )
+        .metered_with(Arc::new("abcd".to_owned())),
+    )
+}
+
 async fn answered_by(
     fake: &Arc<Fake>,
+    method: &str,
+    path: &str,
+    key: Option<&str>,
+    body: &str,
+) -> (StatusCode, Vec<u8>) {
+    asked_of(kit(a_key(), navidrome(fake)), method, path, key, body).await
+}
+
+async fn asked_of(
+    kit: Kit,
     method: &str,
     path: &str,
     key: Option<&str>,
@@ -36,10 +59,7 @@ async fn answered_by(
     let Ok(request) = request.body(Body::from(body.to_owned())) else {
         return (StatusCode::IM_A_TEAPOT, Vec::new());
     };
-    let Ok(response) = kit(a_key(), navidrome(fake))
-        .router()
-        .oneshot(request)
-        .await;
+    let Ok(response) = kit.router().oneshot(request).await;
     let status = response.status();
     let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
         .await
@@ -92,6 +112,23 @@ async fn nothing_is_answered_without_the_key_or_under_another() {
             );
             assert!(fake.requests().is_empty());
         }
+    }
+}
+
+#[tokio::test]
+async fn its_metrics_are_answered_without_the_key_and_not_at_all_where_navidrome_is_silent() {
+    let page = "# TYPE media_scans counter\nmedia_scans{success=\"true\"} 1\n";
+    let fake = Fake::always(Answer::reply(200, page));
+    for (metered, answer) in [
+        (navidrome(&fake), (StatusCode::SERVICE_UNAVAILABLE, "")),
+        (metered(&fake), (StatusCode::OK, page)),
+        (
+            metered(&Fake::silent()),
+            (StatusCode::SERVICE_UNAVAILABLE, ""),
+        ),
+    ] {
+        let (status, body) = asked_of(kit(a_key(), metered), "GET", "/metrics", None, "").await;
+        assert_eq!((status, body.as_slice()), (answer.0, answer.1.as_bytes()));
     }
 }
 
