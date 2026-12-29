@@ -15,7 +15,8 @@ contracts in front of Navidrome: a Rust crate built on the core's adapter kit,
 into the image `ghcr.io/lemonfiber-plugins/navidrome`, published from every
 commit on `main` and from each tag the release train cuts. It makes Navidrome's
 first administrator the one lemonfiber mints before anybody else can, reads what
-albums it holds and what is playing, and starts a scan of its library. lemonfiber
+albums it holds and what is playing, and starts a scan of its library. Navidrome
+watches the music folder itself and looks over all of it every twelve hours. lemonfiber
 reaches Navidrome through this adapter alone. lemonfiber mints the
 administrator's name and password and writes them into the adapter's
 `upstream.json`, and the adapter's claim makes Navidrome's first run make that
