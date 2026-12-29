@@ -3,7 +3,7 @@ schema_version = 1
 [plugin]
 id          = "navidrome"
 name        = "Navidrome"
-version     = "0.19.2"
+version     = "0.20.0"
 description = "Plays your music library in a browser, on a phone, and in any Subsonic client"
 without_it  = "Music arrives and only the thing that fetched it ever looks at it"
 upstream    = "https://github.com/navidrome/navidrome"
@@ -34,6 +34,7 @@ replaces    = "navidrome"
 ND_MUSICFOLDER             = "/data/media/music"
 ND_DATAFOLDER              = "/config"
 ND_ENABLEINSIGHTSCOLLECTOR = "false"
+ND_SCANNER_SCHEDULE        = "@every 12h"
 ND_PROMETHEUS_ENABLED      = "true"
 ND_PROMETHEUS_PASSWORD     = { secret = "metrics-password" }
 
