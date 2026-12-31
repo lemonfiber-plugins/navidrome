@@ -7,7 +7,7 @@
 
 requirement = [
   { id = "F14-R15", state = "partial", evidence = ["Cargo.toml::lemonfiber-adapter-kit", "Dockerfile", ".github/workflows/release.yml::adapter-release.yml"] },
-  { id = "ARCH-R988", state = "partial", evidence = ["tests/conformance.rs::every_case_the_manifest_declares_passes_the_judge_the_core_reads_recordings_with", "tests/conformance.rs::the_adapter_says_it_speaks_each_contract_exactly_as_the_manifest_names_it"] },
+  { id = "ARCH-R988", state = "done", evidence = ["tests/conformance.rs::every_case_the_manifest_declares_passes_the_judge_the_core_reads_recordings_with", "tests/conformance.rs::the_adapter_says_it_speaks_each_contract_exactly_as_the_manifest_names_it"] },
   # ARCH-R1052: the adapter adds no library; Navidrome reads the one folder its configuration names, and watches it.
   { id = "ARCH-R1052", state = "done", evidence = [".github/workflows/adapter.yml::A track filed in the music folder shows with nobody asking for it"] },
   { id = "ARCH-R1053", state = "done", evidence = ["plugin.toml::ND_SCANNER_SCHEDULE        = \"@every 12h\""] },
