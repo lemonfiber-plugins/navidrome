@@ -54,3 +54,9 @@ fn the_adapter_alone_declares_metrics_and_only_the_series_it_answers_on_the_port
     }
     assert!(!service("navidrome").contains_key("metrics"));
 }
+
+#[test]
+fn the_folder_the_image_declares_and_navidrome_does_not_use_is_scratch_in_memory() {
+    let scratch = service("navidrome").get("tmpfs").cloned();
+    assert_eq!(scratch, Some(vec!["/music"].into()));
+}
