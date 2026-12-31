@@ -85,7 +85,7 @@ impl Ownership for Navidrome {
             return Ok(Claim::Held(Owner::Ours));
         }
         match self.owner().await? {
-            Owner::Open => Err(self.endpoint.refusal(&response)),
+            Owner::Open => Err(self.unsaid(&response)),
             held => Ok(Claim::Held(held)),
         }
     }

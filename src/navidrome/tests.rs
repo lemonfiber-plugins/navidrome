@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use lemonfiber_adapter_kit::credential::Account;
 use lemonfiber_fixtures::http::{Answer, Fake};
 use lemonfiber_ports::http::Method;
 use lemonfiber_ports::media::TitleKind;
@@ -36,6 +37,15 @@ const WRONG_PASSWORD: &str = r#"{"subsonic-response":{"status":"failed","version
 
 const NOT_AUTHORISED: &str = r#"{"subsonic-response":{"status":"failed","version":"1.16.1","error":{"code":50,"message":"User not authorized"}}}"#;
 
+/// A directory that holds no account.
+struct Unheld;
+
+impl lemonfiber_adapter_kit::credential::AccountHolding for Unheld {
+    fn account(&self) -> Result<Account, String> {
+        Err("upstream.json could not be read: not found".to_owned())
+    }
+}
+
 struct Missing;
 
 impl lemonfiber_adapter_kit::credential::Holding for Missing {
@@ -48,8 +58,10 @@ fn navidrome(fake: &Arc<Fake>) -> Navidrome {
     Navidrome::new(
         fake.clone(),
         BASE,
-        Arc::new(USERNAME.to_owned()),
-        Arc::new(PASSWORD.to_owned()),
+        Arc::new(Account {
+            username: USERNAME.to_owned(),
+            password: PASSWORD.to_owned(),
+        }),
     )
 }
 
@@ -186,21 +198,13 @@ async fn a_session_with_no_token_is_refused() {
 
 #[tokio::test]
 async fn an_administrator_it_does_not_hold_is_refused_before_anything_is_asked() {
-    for (username, password) in [
-        (
-            Arc::new(Missing) as Arc<dyn lemonfiber_adapter_kit::credential::Holding>,
-            Arc::new(PASSWORD.to_owned()) as Arc<dyn lemonfiber_adapter_kit::credential::Holding>,
-        ),
-        (Arc::new(USERNAME.to_owned()), Arc::new(Missing)),
-    ] {
-        let fake = Fake::silent();
-        let navidrome = Navidrome::new(fake.clone(), BASE, username, password);
-        assert!(refused_saying(
-            navidrome.read::<Vec<()>>("/api/album", "albums").await,
-            "holds no administrator"
-        ));
-        assert!(fake.requests().is_empty());
-    }
+    let fake = Fake::silent();
+    let navidrome = Navidrome::new(fake.clone(), BASE, Arc::new(Unheld));
+    assert!(refused_saying(
+        navidrome.read::<Vec<()>>("/api/album", "albums").await,
+        "holds no administrator"
+    ));
+    assert!(fake.requests().is_empty());
 }
 
 #[test]
@@ -614,4 +618,85 @@ async fn it_serves_no_internal_tls_port_and_asks_nothing() {
         .await;
     assert!(matches!(outcome, Err(Failure::Unsupported { .. })));
     assert!(fake.requests().is_empty());
+}
+
+/// Each account as the core hands it over: written into a directory's `upstream.json` and
+/// read back from there. A name with a space and quotes, and an email address, each with a
+/// password holding a space, quotes and letters outside ASCII.
+fn handed_over() -> Vec<(Account, lemonfiber_adapter_kit::credential::UpstreamAccount)> {
+    use lemonfiber_contract::adapter::{UPSTREAM_FILE, UPSTREAM_PASSWORD, UPSTREAM_USERNAME};
+    [r#"Jane "J" Doe"#, "jane.doe@example.org"]
+        .iter()
+        .enumerate()
+        .map(|(at, name)| {
+            let account = Account {
+                username: (*name).to_owned(),
+                password: r#"pä "ss":w/ørd '&=+!"#.to_owned(),
+            };
+            let directory =
+                std::env::temp_dir().join(format!("navidrome-adapter-{}-{at}", std::process::id()));
+            assert!(std::fs::create_dir_all(&directory).is_ok());
+            let written = serde_json::json!({
+                UPSTREAM_USERNAME: account.username,
+                UPSTREAM_PASSWORD: account.password,
+            });
+            assert!(std::fs::write(directory.join(UPSTREAM_FILE), written.to_string()).is_ok());
+            let held =
+                lemonfiber_adapter_kit::credential::UpstreamAccount::in_directory(&directory);
+            (account, held)
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn an_account_is_presented_as_it_is_spelled() {
+    for (account, held) in handed_over() {
+        let fake = signed_in_and(vec![(Method::Get, "/api/album", Answer::reply(200, "[]"))]);
+        let theirs = Navidrome::new(fake.clone(), BASE, Arc::new(held));
+        assert!(theirs.read::<Vec<()>>("/api/album", "albums").await.is_ok());
+        let sent = fake
+            .requests()
+            .into_iter()
+            .find(|one| one.url.ends_with("/auth/login"))
+            .and_then(|one| one.body)
+            .and_then(|body| serde_json::from_str::<serde_json::Value>(&body).ok());
+        assert_eq!(
+            sent,
+            Some(serde_json::json!({
+                "username": account.username,
+                "password": account.password,
+            }))
+        );
+    }
+}
+
+#[tokio::test]
+async fn no_refusal_repeats_the_account_navidrome_said_back() {
+    let echo = format!("no such account {USERNAME} with {PASSWORD}");
+    let signing = Fake::by_route(vec![
+        (Method::Get, "/app/", Answer::reply(200, SET_UP)),
+        (Method::Post, "/auth/login", Answer::reply(400, &echo)),
+    ]);
+    let claiming = Fake::by_route(vec![
+        (Method::Get, "/app/", Answer::reply(200, FIRST_TIME)),
+        (Method::Post, "/auth/createAdmin", Answer::reply(400, &echo)),
+    ]);
+    for said in [
+        format!("{:?}", navidrome(&signing).owner().await),
+        format!("{:?}", navidrome(&claiming).claim().await),
+    ] {
+        assert!(said.contains("HTTP 400"), "{said}");
+        assert!(!said.contains(USERNAME) && !said.contains(PASSWORD));
+    }
+}
+
+#[tokio::test]
+async fn a_session_it_cannot_read_is_refused() {
+    let fake = Fake::always(Answer::reply(200, "<html>"));
+    assert!(refused_saying(
+        navidrome(&fake)
+            .read::<Vec<()>>("/api/album", "albums")
+            .await,
+        "opened could not be read"
+    ));
 }

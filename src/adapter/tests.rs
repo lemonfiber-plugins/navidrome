@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use axum::body::Body;
 use axum::http::{header, Request, StatusCode};
+use lemonfiber_adapter_kit::credential::Account;
 use lemonfiber_adapter_kit::Kit;
 use lemonfiber_contract::adapter::{about_path, ready_path, About};
 use lemonfiber_fixtures::http::{Answer, Fake};
@@ -18,8 +19,10 @@ fn navidrome(fake: &Arc<Fake>) -> Arc<Navidrome> {
     Arc::new(Navidrome::new(
         fake.clone(),
         ADDRESS,
-        Arc::new(('q'..='x').collect::<String>()),
-        Arc::new(('A'..='P').collect::<String>()),
+        Arc::new(Account {
+            username: ('q'..='x').collect(),
+            password: ('A'..='P').collect(),
+        }),
     ))
 }
 
@@ -28,8 +31,10 @@ fn metered(fake: &Arc<Fake>) -> Arc<Navidrome> {
         Navidrome::new(
             fake.clone(),
             ADDRESS,
-            Arc::new(String::new()),
-            Arc::new(String::new()),
+            Arc::new(Account {
+                username: String::new(),
+                password: String::new(),
+            }),
         )
         .metered_with(Arc::new("abcd".to_owned())),
     )

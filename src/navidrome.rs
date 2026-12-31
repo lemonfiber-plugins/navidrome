@@ -3,7 +3,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use lemonfiber_adapter_kit::credential::Holding;
+use lemonfiber_adapter_kit::credential::{AccountHolding, Holding};
 use lemonfiber_adapter_kit::endpoint::{form_encoded, Endpoint};
 use lemonfiber_ports::http::{Fetched, Http, Method, Request, Response, JSON};
 use lemonfiber_ports::service::Failure;
@@ -51,13 +51,12 @@ const ID_MOST: usize = 64;
 
 const NO_ADMIN: &str = "this adapter holds no administrator for Navidrome";
 
-/// A client for one Navidrome, signed in as the administrator `username` and `password`
-/// supply, holding the session it opened until Navidrome refuses it.
+/// A client for one Navidrome, signed in as the administrator `account`
+/// supplies, holding the session it opened until Navidrome refuses it.
 pub struct Navidrome {
     http: Arc<dyn Http>,
     endpoint: Endpoint,
-    username: Arc<dyn Holding>,
-    password: Arc<dyn Holding>,
+    account: Arc<dyn AccountHolding>,
     metrics_password: Option<Arc<dyn Holding>>,
     session: Mutex<Option<Session>>,
 }
@@ -95,19 +94,17 @@ struct Error {
 
 impl Navidrome {
     /// The Navidrome reached at `base` over `http`, signed in as the administrator
-    /// `username` and `password` supply.
+    /// `account` supplies.
     #[must_use]
     pub fn new(
         http: Arc<dyn Http>,
         base: impl Into<String>,
-        username: Arc<dyn Holding>,
-        password: Arc<dyn Holding>,
+        account: Arc<dyn AccountHolding>,
     ) -> Self {
         Self {
             endpoint: Endpoint::new(Arc::clone(&http), base, SERVICE),
             http,
-            username,
-            password,
+            account,
             metrics_password: None,
             session: Mutex::new(None),
         }
@@ -131,14 +128,13 @@ impl Navidrome {
     }
 
     fn admin(&self) -> Result<serde_json::Value, Failure> {
-        let held = |holding: &Arc<dyn Holding>| {
-            holding
-                .key()
-                .map_err(|why| self.endpoint.refused(&format!("{NO_ADMIN}: {why}")))
-        };
+        let account = self
+            .account
+            .account()
+            .map_err(|why| self.endpoint.refused(&format!("{NO_ADMIN}: {why}")))?;
         Ok(serde_json::json!({
-            "username": held(&self.username)?,
-            "password": held(&self.password)?,
+            "username": account.username,
+            "password": account.password,
         }))
     }
 
@@ -178,11 +174,24 @@ impl Navidrome {
         Ok(session)
     }
 
+    /// What `response` amounts to, by its status alone: it answers a request that carried
+    /// the account, which what it says may repeat.
+    fn unsaid(&self, response: &Response) -> Failure {
+        self.endpoint.refusal(&Response {
+            status: response.status,
+            headers: Vec::new(),
+            body: String::new(),
+        })
+    }
+
     async fn opened(&self) -> Result<Session, Failure> {
         let response = self
             .endpoint
             .send(&self.request(Method::Post, LOGIN, Some(self.admin()?.to_string()), None))
             .await?;
+        if !response.is_success() {
+            return Err(self.unsaid(&response));
+        }
         let session = self
             .endpoint
             .decode(&response, "the session Navidrome opened could not be read")?;
