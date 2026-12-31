@@ -28,6 +28,7 @@ asks_for    = "Reads artist images, biographies and similar-artist lists for the
 takes_data  = true
 media_types = ["music"]
 user_mode   = "uid"
+tmpfs       = ["/music"]
 replaces    = "navidrome"
 
 [service.env]
