@@ -16,7 +16,9 @@ into the image `ghcr.io/lemonfiber-plugins/navidrome`, published from every
 commit on `main` and from each tag the release train cuts. It makes Navidrome's
 first administrator the one lemonfiber mints before anybody else can, reads what
 albums it holds and what is playing, and starts a scan of its library. Navidrome
-watches the music folder itself and looks over all of it every twelve hours. lemonfiber
+watches the music folder itself and looks over all of it every twelve hours. On a
+network share that passes on no changes it is that look which finds new music, so it can
+take up to twelve hours to show, or until Navidrome starts again. lemonfiber
 reaches Navidrome through this adapter alone. lemonfiber mints the
 administrator's name and password and writes them into the adapter's
 `upstream.json`, and the adapter's claim makes Navidrome's first run make that
