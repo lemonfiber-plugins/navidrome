@@ -1,6 +1,7 @@
 # The adapter's image builds, runs as lemonfiber runs it (the operator's uid, the
 # key owner-only, read-only, no capabilities) and answers its own health check
-# under the plugin's key; run as its own user, it cannot read the key. Nothing is pushed: a signed
+# under the plugin's key; run as its own user, it cannot read the key. The Navidrome plugin.toml
+# pins shows a track filed in its music folder by itself. Nothing is pushed: a signed
 # tag is the only thing that publishes (release.yml).
 name: adapter
 on: [pull_request]
@@ -55,3 +56,55 @@ jobs:
             echo "::error::the image started without being able to read the plugin's key as its own user"
             exit 1
           fi
+      - name: A track filed in the music folder shows with nobody asking for it
+        run: |
+          set -euo pipefail
+          served="$(awk -F'"' '/^image/ { image = $2 } /^digest/ { print image "@" $2; exit }' plugin.toml)"
+          drawn="$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+          echo "::add-mask::$drawn"
+          music="$(mktemp -d)"
+          kept="$(mktemp -d)"
+          mkdir -p "$music/media/music"
+          settings=()
+          while IFS= read -r setting; do settings+=(-e "$setting"); done \
+            < <(sed -nE 's/^(ND_[A-Z_]+) *= "(.*)"$/\1=\2/p' plugin.toml)
+          docker run -d --name watching --user "$(id -u):$(id -g)" -p 127.0.0.1:14533:4533 \
+            "${settings[@]}" -v "$music:/data" -v "$kept:/config" "$served" >/dev/null
+          asked() { curl -sS --max-time 10 -H 'content-type: application/json' "$@" || true; }
+          for _ in $(seq 1 60); do
+            token="$(asked -d "{\"username\":\"owner\",\"password\":\"$drawn\"}" \
+              http://127.0.0.1:14533/auth/createAdmin | jq -r '.token // empty' 2>/dev/null || true)"
+            [ -n "$token" ] && break
+            sleep 2
+          done
+          echo "::add-mask::$token"
+          held() {
+            asked -H "x-nd-authorization: Bearer $token" 'http://127.0.0.1:14533/api/song?_start=0&_end=10'
+          }
+          for _ in $(seq 1 30); do
+            [[ "$(docker logs watching 2>&1)" == *'Scan completed'* ]] && break
+            sleep 2
+          done
+          before="$(held)"
+          if [[ "$(docker logs watching 2>&1)" != *'Scan completed'* || "$before" != '[]' ]]; then
+            docker logs --tail 40 watching
+            echo "::error::Navidrome did not look over an empty music folder first: $before"
+            exit 1
+          fi
+          {
+            printf 'RIFF\244\076\000\000WAVEfmt \020\000\000\000\001\000\001\000'
+            printf '\100\037\000\000\200\076\000\000\002\000\020\000data\200\076\000\000'
+            head -c 16000 /dev/zero
+          } > "$music/filed-later.wav"
+          mkdir -p "$music/media/music/Somebody"
+          mv "$music/filed-later.wav" "$music/media/music/Somebody/"
+          for _ in $(seq 1 60); do
+            if [[ "$(held)" == *filed-later* ]]; then
+              docker rm -fv watching >/dev/null
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs --tail 40 watching
+          echo "::error::Navidrome did not show the track within a minute"
+          exit 1
